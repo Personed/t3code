@@ -208,6 +208,10 @@ if [ -z "$version" ]; then
   rm -f "$tmp_index"
   [ -n "$version" ] || fail "could not find a ${channel} release; set T3CODE_VERSION"
 fi
+version_error="T3CODE_VERSION must be an exact version such as 1.2.3"
+case "$version" in *[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.+-]*) fail "$version_error" ;; esac
+version_pattern='[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?'
+printf '%s\n' "$version" | LC_ALL=C grep -Exq "$version_pattern" || fail "$version_error"
 case "$version" in
   *-preview.*)
     printf '%s\n' \

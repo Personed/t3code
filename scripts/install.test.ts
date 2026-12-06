@@ -197,9 +197,10 @@ async function installOver(input: {
   readonly env?: NodeJS.ProcessEnv;
   readonly cwd?: string;
 }) {
-  const target = NodePath.join(input.home, "runtime", "versions", "1.2.3");
+  const version = input.env?.T3CODE_VERSION ?? "1.2.3";
+  const target = NodePath.join(input.home, "runtime", "versions", version);
   await NodeFSP.mkdir(target, { recursive: true });
-  await NodeFSP.writeFile(NodePath.join(target, ".install-complete"), "1.2.3\n");
+  await NodeFSP.writeFile(NodePath.join(target, ".install-complete"), `${version}\n`);
   const installer = NodePath.resolve(import.meta.dirname, input.script);
   const [command, args] =
     input.script === "install.sh"
@@ -220,6 +221,25 @@ async function installOver(input: {
   });
   return { code: result.status, output: `${result.stdout}${result.stderr}`, target };
 }
+
+it.skipIf(!["linux", "win32"].includes(HostProcess.Platform.defaultValue()))(
+  "rejects a channel name supplied as an exact version",
+  async () => {
+    const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-version-"));
+    try {
+      const { code, output } = await installOver({
+        script: HostProcess.Platform.defaultValue() === "win32" ? "install.ps1" : "install.sh",
+        home: NodePath.join(root, "home"),
+        binDir: NodePath.join(root, "bin"),
+        env: { T3CODE_VERSION: "latest" },
+      });
+      expect(code, output).toBe(1);
+      expect(output).toContain("T3CODE_VERSION must be an exact version");
+    } finally {
+      await NodeFSP.rm(root, { recursive: true, force: true });
+    }
+  },
+);
 
 describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("install.sh t3 command", () => {
   it("replaces only this home's own launchers and prints a PATH command", async () => {
