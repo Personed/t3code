@@ -501,6 +501,18 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "win32")("install.ps1 t3
       });
       expect(bothSlashed.code, bothSlashed.output).toBe(0);
       expect(bothSlashed.output).toContain("to use T3 Code here");
+
+      const relativeHome = await installOver({
+        script: "install.ps1",
+        home,
+        binDir,
+        cwd: root,
+        env: { T3CODE_HOME: NodePath.relative(root, home) },
+      });
+      expect(relativeHome.code, relativeHome.output).toBe(0);
+      expect(await NodeFSP.readFile(shim, "utf8")).toContain(
+        NodePath.join(relativeHome.target, "t3.exe"),
+      );
     } finally {
       await NodeFSP.rm(root, { recursive: true, force: true });
     }
