@@ -4,8 +4,10 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import * as Config from "effect/Config";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as String from "effect/String";
@@ -121,6 +123,12 @@ const parseNightlyTag = (
 
   const [, major, minor, patch, date, runNumber] = match;
   if (!major || !minor || !patch || !date || !runNumber) return undefined;
+
+  const isoDate = `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6)}`;
+  const buildDate = DateTime.make(`${isoDate}T00:00:00Z`);
+  if (Option.isNone(buildDate) || DateTime.formatIsoDateUtc(buildDate.value) !== isoDate) {
+    return undefined;
+  }
 
   return {
     major: Number(major),

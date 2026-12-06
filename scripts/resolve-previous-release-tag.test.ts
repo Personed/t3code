@@ -64,3 +64,14 @@ it.effect("orders large numeric prerelease identifiers without rounding them", (
     assert.equal(previous, "v1.0.0-9007199254740993");
   }),
 );
+
+it.effect("ignores preview tags with impossible calendar dates", () =>
+  Effect.gen(function* () {
+    const previous = yield* resolvePreviousReleaseTag("preview", "v1.0.0-preview.20260503.1", [
+      "v1.0.0-preview.20260430.1",
+      "v1.0.0-preview.20260431.1",
+    ]);
+
+    assert.equal(previous, "v1.0.0-preview.20260430.1");
+  }),
+);
