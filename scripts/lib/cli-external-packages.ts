@@ -74,8 +74,9 @@ export function findInlinedExternalPackages(source: string): {
   const inlined = new Set<string>();
   const inlinedPackages = new Set<string>();
   for (const region of source.matchAll(regionPattern)) {
-    regionCount += 1;
     const regionPath = (region[1] ?? "").replaceAll("\\", "/");
+    if (!regionPath.includes("/") && !/\.[cm]?[jt]sx?$/.test(regionPath)) continue;
+    regionCount += 1;
     for (const candidate of regionPath.matchAll(packagePattern)) {
       const name = candidate[1];
       if (name === undefined || name === ".pnpm") continue;

@@ -176,6 +176,11 @@ var x = 1;
 //#endregion
 `;
 
+  it("does not count prose comments as module markers", () => {
+    assert.strictEqual(findInlinedExternalPackages("// TODO\nconst ready = true;").regionCount, 0);
+    assert.strictEqual(findInlinedExternalPackages(region("entry.js")).regionCount, 1);
+  });
+
   it("flags an external package that was inlined", () => {
     const source =
       region("../../node_modules/.pnpm/node-addon-api@7.1.1/node_modules/node-addon-api/index.js") +
