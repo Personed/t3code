@@ -276,8 +276,8 @@ export function serializeUpdateManifest(
   const lines = [`version: ${quoteYamlString(manifest.version)}`, "files:"];
 
   for (const file of manifest.files) {
-    lines.push(`  - url: ${file.url}`);
-    lines.push(`    sha512: ${file.sha512}`);
+    lines.push(`  - url: ${quoteYamlString(file.url)}`);
+    lines.push(`    sha512: ${quoteYamlString(file.sha512)}`);
     lines.push(`    size: ${file.size}`);
   }
 

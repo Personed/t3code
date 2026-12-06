@@ -202,6 +202,28 @@ releaseDate: '2026-03-07T10:36:07.540Z'
     const reparsed = parsePlatformUpdateManifest("win", serialized, "latest-win-x64.yml");
     assert.equal(reparsed.version, "1.0");
   });
+
+  it("keeps artifact paths and hashes as quoted YAML strings", () => {
+    const manifest = parsePlatformUpdateManifest(
+      "mac",
+      `version: '1.0'
+files:
+  - url: 'T3''s build #1.zip'
+    sha512: '01234567'
+    size: 1
+releaseDate: '2026-03-07T10:36:07.540Z'
+`,
+      "latest-mac.yml",
+    );
+
+    const serialized = serializePlatformUpdateManifest("mac", manifest);
+    assert.match(serialized, /^  - url: 'T3''s build #1\.zip'$/m);
+    assert.match(serialized, /^    sha512: '01234567'$/m);
+    assert.deepEqual(
+      parsePlatformUpdateManifest("mac", serialized, "latest-mac.yml").files,
+      manifest.files,
+    );
+  });
 });
 
 it.layer(NodeServices.layer)("merge-update-manifests cli", (it) => {
