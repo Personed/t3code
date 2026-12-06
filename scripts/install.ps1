@@ -184,11 +184,19 @@ $stem = "t3-$version-win32-$arch"
 $archive = "$stem.zip"
 $versionsDir = Join-Path $t3Home "runtime\versions"
 $targetDir = Join-Path $versionsDir $version
-$marker = Join-Path $targetDir ".install-complete"
 
-if ((Test-Path -LiteralPath (Join-Path $targetDir "t3.exe") -PathType Leaf) -and
-    (Test-Path -LiteralPath $marker -PathType Leaf) -and
-    (([string](Get-Content -LiteralPath $marker -Raw)).Trim() -eq $version)) {
+function Test-InstalledVersion([string] $directory, [string] $expectedVersion) {
+  $marker = Join-Path $directory ".install-complete"
+  try {
+    return [System.IO.File]::Exists((Join-Path $directory "t3.exe")) -and
+      [System.IO.File]::Exists($marker) -and
+      ([System.IO.File]::ReadAllText($marker).Trim() -eq $expectedVersion)
+  } catch [System.IO.IOException] {
+    return $false
+  }
+}
+
+if (Test-InstalledVersion $targetDir $version) {
   Step "Version $version is already downloaded."
 } else {
   New-Item -ItemType Directory -Force -Path $versionsDir | Out-Null
@@ -228,11 +236,32 @@ if ((Test-Path -LiteralPath (Join-Path $targetDir "t3.exe") -PathType Leaf) -and
     if ($LASTEXITCODE -ne 0) { Fail "the downloaded executable does not run" }
     Set-Content -LiteralPath (Join-Path $staging ".install-complete") -Value $version -NoNewline
 
-    if (Test-Path -LiteralPath $targetDir) { Remove-Item -LiteralPath $targetDir -Recurse -Force }
-    Move-Item -LiteralPath $staging -Destination $targetDir
-  } catch {
+    # Serialize publication without holding the lock while downloading.
+    $lockPath = Join-Path $versionsDir ".${version}.publish.lock"
+    $lockWait = [System.Diagnostics.Stopwatch]::StartNew()
+    $publishLock = $null
+    while ($null -eq $publishLock) {
+      try {
+        $publishLock = [System.IO.File]::Open($lockPath, 'OpenOrCreate', 'Write', 'None')
+      } catch [System.IO.IOException] {
+        if ($lockWait.ElapsedMilliseconds -ge 5000) { throw }
+        Start-Sleep -Milliseconds 100
+      }
+    }
+    try {
+      if (-not (Test-InstalledVersion $targetDir $version)) {
+        if (Test-Path -LiteralPath $targetDir) { Remove-Item -LiteralPath $targetDir -Recurse -Force }
+        try {
+          [System.IO.Directory]::Move($staging, $targetDir)
+        } catch [System.IO.IOException] {
+          if (-not (Test-InstalledVersion $targetDir $version)) { throw }
+        }
+      }
+    } finally {
+      $publishLock.Dispose()
+    }
+  } finally {
     if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
-    throw
   }
 }
 
