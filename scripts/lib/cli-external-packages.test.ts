@@ -199,6 +199,11 @@ var x = 1;
     assert.deepStrictEqual(result.inlined, []);
   });
 
+  it("detects an external package in a Windows source path", () => {
+    const source = region(String.raw`..\node_modules\node-addon-api\index.js`);
+    assert.deepStrictEqual(findInlinedExternalPackages(source).inlined, ["node-addon-api"]);
+  });
+
   it("reads the plain `// <path>` markers newer Rolldown emits", () => {
     const source = [
       "// \0rolldown/runtime.js",
