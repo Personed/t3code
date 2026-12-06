@@ -55,6 +55,27 @@ releaseDate: '2026-03-07T10:32:14.587Z'
     );
   });
 
+  it.each([
+    ["''", "fixture-hash"],
+    ["fixture.zip", "'   '"],
+  ])("rejects blank artifact metadata (%s, %s)", (url, sha512) => {
+    assert.throws(
+      () =>
+        parsePlatformUpdateManifest(
+          "mac",
+          `version: 0.0.4
+files:
+  - url: ${url}
+    sha512: ${sha512}
+    size: 1
+releaseDate: '2026-03-07T10:32:14.587Z'
+`,
+          "latest-mac.yml",
+        ),
+      /incomplete file entry/,
+    );
+  });
+
   it("merges arm64 and x64 macOS update manifests into one multi-arch manifest", () => {
     const arm64 = parsePlatformUpdateManifest(
       "mac",

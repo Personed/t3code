@@ -40,7 +40,9 @@ function parseFileRecord(
   }
   if (
     typeof currentFile.url !== "string" ||
+    currentFile.url.trim().length === 0 ||
     typeof currentFile.sha512 !== "string" ||
+    currentFile.sha512.trim().length === 0 ||
     typeof currentFile.size !== "number"
   ) {
     throw new Error(
