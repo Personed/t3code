@@ -69,6 +69,36 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer home
 
 // regression: #22490
 describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer channel lookup", () => {
+  it("removes the release index when the lookup fails", async () => {
+    const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-index-"));
+    try {
+      const temp = NodePath.join(root, "downloads");
+      await NodeFSP.mkdir(temp);
+      await NodeFSP.writeFile(NodePath.join(root, "curl"), "#!/bin/sh\nprintf '404'\n", {
+        mode: 0o755,
+      });
+      const result = NodeChildProcess.spawnSync(
+        "sh",
+        [NodePath.join(import.meta.dirname, "install.sh")],
+        {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            PATH: `${root}:${process.env.PATH}`,
+            TMPDIR: temp,
+            T3CODE_HOME: NodePath.join(root, "home"),
+            T3CODE_VERSION: "",
+            T3CODE_CHANNEL: "stable",
+          },
+        },
+      );
+      expect(result.status, result.stderr).toBe(44);
+      expect(await NodeFSP.readdir(temp)).toEqual([]);
+    } finally {
+      await NodeFSP.rm(root, { recursive: true, force: true });
+    }
+  });
+
   it.each([
     // regression: #32897
     ["stable", "1.2.3", 1],

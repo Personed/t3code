@@ -191,6 +191,7 @@ if [ -z "$version" ]; then
     *) fail "T3CODE_CHANNEL must be stable, nightly, or preview" ;;
   esac
   tmp_index="$(mktemp)"
+  trap 'rm -f "$tmp_index"' EXIT
   if [ "$channel" = stable ]; then
     # release.yml marks only plain stable releases latest. This is a github.com
     # page, so it is not cut off by a page of newer nightlies or the API quota.
@@ -206,6 +207,7 @@ if [ -z "$version" ]; then
     done
   fi
   rm -f "$tmp_index"
+  trap - EXIT
   [ -n "$version" ] || fail "could not find a ${channel} release; set T3CODE_VERSION"
 fi
 version_error="T3CODE_VERSION must be an exact version such as 1.2.3"
