@@ -9,6 +9,8 @@ it.effect("selects the latest earlier stable tag and ignores nightlies", () =>
       "v1.1.0",
       "v1.1.1-nightly.20260619.1",
       "v1.1.2",
+      "v1.1.8-rc..1",
+      "v1.1.9+build..1",
       "v1.2.0",
     ]);
 
@@ -49,5 +51,16 @@ it.effect("orders nonnumeric prerelease identifiers lexically by ASCII value", (
     const previous = yield* resolvePreviousReleaseTag("stable", "v1.0.0", ["v1.0.0-B", "v1.0.0-a"]);
 
     assert.equal(previous, "v1.0.0-a");
+  }),
+);
+
+it.effect("orders large numeric prerelease identifiers without rounding them", () =>
+  Effect.gen(function* () {
+    const previous = yield* resolvePreviousReleaseTag("stable", "v1.0.0", [
+      "v1.0.0-9007199254740992",
+      "v1.0.0-9007199254740993",
+    ]);
+
+    assert.equal(previous, "v1.0.0-9007199254740993");
   }),
 );
