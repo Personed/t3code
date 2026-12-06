@@ -15,6 +15,24 @@ import {
 const runCli = Command.runWith(mergeUpdateManifestsCommand, { version: "0.0.0" });
 
 describe("merge-update-manifests", () => {
+  it.each(["0", "9007199254740993"])("rejects invalid artifact size %s", (size) => {
+    assert.throws(
+      () =>
+        parsePlatformUpdateManifest(
+          "mac",
+          `version: 0.0.4
+files:
+  - url: T3-Code-0.0.4-arm64.zip
+    sha512: fixture-hash
+    size: ${size}
+releaseDate: '2026-03-07T10:32:14.587Z'
+`,
+          "latest-mac.yml",
+        ),
+      /file size must be a positive safe integer/,
+    );
+  });
+
   it("merges arm64 and x64 macOS update manifests into one multi-arch manifest", () => {
     const arm64 = parsePlatformUpdateManifest(
       "mac",

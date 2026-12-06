@@ -44,6 +44,11 @@ function parseFileRecord(
       `Invalid ${platformLabel} update manifest at ${sourcePath}:${lineNumber}: incomplete file entry.`,
     );
   }
+  if (!Number.isSafeInteger(currentFile.size) || currentFile.size <= 0) {
+    throw new Error(
+      `Invalid ${platformLabel} update manifest at ${sourcePath}:${lineNumber}: file size must be a positive safe integer.`,
+    );
+  }
   return {
     url: currentFile.url,
     sha512: currentFile.sha512,
