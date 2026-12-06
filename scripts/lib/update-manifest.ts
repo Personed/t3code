@@ -1,3 +1,6 @@
+import * as DateTime from "effect/DateTime";
+import * as Option from "effect/Option";
+
 export interface UpdateManifestFile {
   readonly url: string;
   readonly sha512: string;
@@ -221,6 +224,14 @@ export function mergeUpdateManifests(
     );
   }
 
+  const primaryDate = DateTime.make(primary.releaseDate);
+  const secondaryDate = DateTime.make(secondary.releaseDate);
+  if (Option.isNone(primaryDate) || Option.isNone(secondaryDate)) {
+    throw new Error(
+      `Cannot merge ${platformLabel} update manifests: releaseDate must be a valid timestamp.`,
+    );
+  }
+
   const filesByUrl = new Map<string, UpdateManifestFile>();
   for (const file of [...primary.files, ...secondary.files]) {
     const existing = filesByUrl.get(file.url);
@@ -235,7 +246,9 @@ export function mergeUpdateManifests(
   return {
     version: primary.version,
     releaseDate:
-      primary.releaseDate >= secondary.releaseDate ? primary.releaseDate : secondary.releaseDate,
+      DateTime.Order(primaryDate.value, secondaryDate.value) >= 0
+        ? primary.releaseDate
+        : secondary.releaseDate,
     files: [...filesByUrl.values()],
     extras: mergeExtras(primary.extras, secondary.extras, platformLabel),
   };

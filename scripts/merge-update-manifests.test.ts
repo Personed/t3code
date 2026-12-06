@@ -15,6 +15,28 @@ import {
 const runCli = Command.runWith(mergeUpdateManifestsCommand, { version: "0.0.0" });
 
 describe("merge-update-manifests", () => {
+  it("chooses the latest release instant across different UTC offsets", () => {
+    const primary = {
+      version: "0.0.4",
+      releaseDate: "2026-03-07T12:00:00+02:00",
+      files: [{ url: "primary.zip", sha512: "primary-hash", size: 12 }],
+      extras: {},
+    };
+    const secondary = {
+      ...primary,
+      releaseDate: "2026-03-07T10:30:00Z",
+      files: [{ url: "secondary.zip", sha512: "secondary-hash", size: 24 }],
+    };
+    assert.equal(
+      mergePlatformUpdateManifests("mac", primary, secondary).releaseDate,
+      secondary.releaseDate,
+    );
+    assert.throws(
+      () => mergePlatformUpdateManifests("mac", { ...primary, releaseDate: "invalid" }, secondary),
+      /releaseDate must be a valid timestamp/,
+    );
+  });
+
   it.each(["0", "9007199254740993"])("rejects invalid artifact size %s", (size) => {
     assert.throws(
       () =>
