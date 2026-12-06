@@ -177,7 +177,8 @@ var x = 1;
 `;
 
   it("does not count prose comments as module markers", () => {
-    assert.strictEqual(findInlinedExternalPackages("// TODO\nconst ready = true;").regionCount, 0);
+    const source = "// TODO\n// Fix the loader in src/client.js\nconst ready = true;";
+    assert.strictEqual(findInlinedExternalPackages(source).regionCount, 0);
     assert.strictEqual(findInlinedExternalPackages(region("entry.js")).regionCount, 1);
   });
 
@@ -207,6 +208,17 @@ var x = 1;
   it("detects an external package in a Windows source path", () => {
     const source = region(String.raw`..\node_modules\node-addon-api\index.js`);
     assert.deepStrictEqual(findInlinedExternalPackages(source).inlined, ["node-addon-api"]);
+  });
+
+  it("scans module markers in enclosing directories with spaces", () => {
+    const source = [
+      String.raw`// C:\Users\My Name\node_modules\node-addon-api\index.js`,
+      "//#region ../../My Checkout/node_modules/ffi-rs/index.js",
+    ].join("\n");
+    const result = findInlinedExternalPackages(source);
+
+    assert.strictEqual(result.regionCount, 2);
+    assert.deepStrictEqual(result.inlined, ["ffi-rs", "node-addon-api"]);
   });
 
   it("reads the plain `// <path>` markers newer Rolldown emits", () => {
