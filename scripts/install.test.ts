@@ -552,6 +552,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
             "uname",
             "tar",
             "gzip",
+            "awk",
             "cut",
             "curl",
             "grep",
@@ -581,12 +582,13 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
           NodeChildProcess.execFileSync("tar", ["-czf", archivePath, "-C", root, stem]);
           const archive = await NodeFSP.readFile(archivePath);
           const digest = NodeCrypto.createHash("sha256").update(archive).digest("hex");
+          const similarName = archiveName.replaceAll(".", "_");
+          const separator = homeName.includes("\n") ? " *" : "  ";
+          const sums =
+            `${"1".repeat(64)}  ${similarName}\n` +
+            `${validChecksum ? digest : "0".repeat(64)}${separator}${archiveName}\n`;
           server.on("request", (request, response) => {
-            response.end(
-              request.url?.endsWith("/SHA256SUMS")
-                ? `${validChecksum ? digest : "0".repeat(64)}  ${archiveName}\n`
-                : archive,
-            );
+            response.end(request.url?.endsWith("/SHA256SUMS") ? sums : archive);
           });
           await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
           const address = server.address();
