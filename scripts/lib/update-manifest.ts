@@ -94,10 +94,14 @@ export function parseUpdateManifest(
 
     const fileUrlMatch = line.match(/^  - url:\s*(.+)$/);
     if (fileUrlMatch?.[1]) {
+      if (!inFiles) {
+        throw new Error(
+          `Invalid ${platformLabel} update manifest at ${sourcePath}:${lineNumber}: file entry outside the files list.`,
+        );
+      }
       const finalized = parseFileRecord(currentFile, sourcePath, lineNumber, platformLabel);
       if (finalized) files.push(finalized);
       currentFile = { url: stripSingleQuotes(fileUrlMatch[1].trim()) };
-      inFiles = true;
       continue;
     }
 
